@@ -1,3 +1,13 @@
+---
+title: AI Floorplan Analyzer
+emoji: 🏗️
+colorFrom: blue
+colorTo: green
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 🏗️ AI Floorplan Analyzer — Computer Vision & Spatial Computing
 
 An end-to-end **Computer Vision & Deep Learning** application that transforms raw architectural floorplan images into **structured architectural JSON**, room dimensions/areas, and spatial connectivity graphs using **YOLOv8 Detection & Segmentation**, **PyTorch**, **OpenCV**, **Label Studio**, **FastAPI**, and **PostgreSQL/SQLite**.
@@ -34,3 +44,16 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 Open **`http://127.0.0.1:8000`** (or **`http://127.0.0.1:8000/docs`** for Swagger API).
 
 For full training, Label Studio setup, and architecture flowcharts, see [`DEVELOPER.md`](DEVELOPER.md) and [`FLOW_DOCUMENT.md`](FLOW_DOCUMENT.md).
+
+---
+
+## ☁️ Live demo / deployment
+
+This repo is Hugging Face Spaces–ready (Docker SDK, port 7860, CPU inference). Note the free Space has
+ephemeral storage: analysis history and annotated images reset when the Space restarts.
+
+Run the same container locally:
+```powershell
+docker build -t floorplan-analyzer .
+docker run -p 7860:7860 floorplan-analyzer   # http://localhost:7860
+```
