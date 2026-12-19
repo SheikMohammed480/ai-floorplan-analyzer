@@ -1,0 +1,32 @@
+<View>
+  <Header value="AI Floorplan Analyzer — Architectural Detection &amp; Segmentation"/>
+  <Image name="image" value="$image" zoom="true" zoomControl="true"/>
+  <RectangleLabels name="bbox" toName="image">
+    <Label value="Wall" background="#ef4444"/>
+    <Label value="Door" background="#22c55e"/>
+    <Label value="Window" background="#38bdf8"/>
+    <Label value="Sink" background="#a855f7"/>
+    <Label value="Western_T" background="#f59e0b"/>
+    <Label value="Bathtub" background="#06b6d4"/>
+    <Label value="Stove" background="#f97316"/>
+    <Label value="Table" background="#eab308"/>
+    <Label value="Sofa" background="#ec4899"/>
+    <Label value="Bed" background="#8b5cf6"/>
+    <Label value="Steps" background="#64748b"/>
+    <Label value="Balcony" background="#10b981"/>
+  </RectangleLabels>
+  <PolygonLabels name="polygon" toName="image">
+    <Label value="Wall" background="#ef4444"/>
+    <Label value="Door" background="#22c55e"/>
+    <Label value="Window" background="#38bdf8"/>
+    <Label value="Sink" background="#a855f7"/>
+    <Label value="Western_T" background="#f59e0b"/>
+    <Label value="Bathtub" background="#06b6d4"/>
+    <Label value="Stove" background="#f97316"/>
+    <Label value="Table" background="#eab308"/>
+    <Label value="Sofa" background="#ec4899"/>
+    <Label value="Bed" background="#8b5cf6"/>
+    <Label value="Steps" background="#64748b"/>
+    <Label value="Balcony" background="#10b981"/>
+  </PolygonLabels>
+</View>

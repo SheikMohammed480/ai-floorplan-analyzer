@@ -1,0 +1,56 @@
+{
+  "segment": {
+    "task": "segment",
+    "weights": "D:\\AI_Floorplan_Analyzer\\models\\floorplan_seg.pt",
+    "base_weights": "yolov8n-seg.pt",
+    "epochs_requested": 40,
+    "epochs_completed": 40,
+    "imgsz": 512,
+    "box_map50": 0.4753,
+    "box_map50_95": 0.3247,
+    "box_precision": 0.4844,
+    "box_recall": 0.458,
+    "per_class_ap50": {
+      "Wall": 0.7624,
+      "Door": 0.8122,
+      "Window": 0.6984,
+      "Sink": 0.3209,
+      "Western_T": 0.4453,
+      "Bathtub": 0.8344,
+      "Stove": 0.5868,
+      "Table": 0.0424,
+      "Sofa": 0.3065,
+      "Bed": 0.6468,
+      "Steps": 0.2474,
+      "Balcony": 0.0
+    },
+    "mask_map50": 0.4153,
+    "mask_map50_95": 0.2057
+  },
+  "detect": {
+    "task": "detect",
+    "weights": "D:\\AI_Floorplan_Analyzer\\models\\floorplan_detect.pt",
+    "base_weights": "yolov8n.pt",
+    "epochs_requested": 40,
+    "epochs_completed": 40,
+    "imgsz": 512,
+    "box_map50": 0.5007,
+    "box_map50_95": 0.3495,
+    "box_precision": 0.5545,
+    "box_recall": 0.4574,
+    "per_class_ap50": {
+      "Wall": 0.7611,
+      "Door": 0.8028,
+      "Window": 0.748,
+      "Sink": 0.3583,
+      "Western_T": 0.4319,
+      "Bathtub": 0.8569,
+      "Stove": 0.7145,
+      "Table": 0.032,
+      "Sofa": 0.3586,
+      "Bed": 0.5704,
+      "Steps": 0.3607,
+      "Balcony": 0.0133
+    }
+  }
+}

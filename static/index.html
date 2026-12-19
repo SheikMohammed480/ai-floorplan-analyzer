@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Floorplan Analyzer</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232c; --line:#2a323d; --text:#e6edf3; --muted:#8b97a5;
+    --accent:#4f8cff; --accent2:#2dd4bf; --good:#3fb950; --warn:#d29922; --bad:#f85149;
+    --wall:#ef4444; --door:#22c55e; --window:#38bdf8; --fixture:#a855f7; --room:#f5b942;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input,select{font:inherit;color:inherit}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+
+  /* header */
+  header{border-bottom:1px solid var(--line);background:var(--panel)}
+  .bar{display:flex;align-items:center;gap:18px;height:60px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700}
+  .logo i{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:13px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#071018}
+  nav{display:flex;gap:4px;margin-left:12px}
+  nav button{background:none;border:0;padding:8px 14px;border-radius:8px;color:var(--muted);cursor:pointer}
+  nav button:hover{color:var(--text)}
+  nav button.on{background:var(--panel2);color:var(--text)}
+  .sp{flex:1}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .dot.ok{background:var(--good)} .dot.bad{background:var(--bad)}
+  a.link{color:var(--accent);text-decoration:none;font-size:13px}
+
+  main{padding:24px 0 60px}
+  .view{display:none} .view.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+  .grid{display:grid;gap:18px}
+
+  /* upload */
+  .upload{grid-template-columns:1.3fr 1fr}
+  .drop{border:2px dashed var(--line);border-radius:var(--radius);min-height:220px;display:grid;place-items:center;text-align:center;
+    cursor:pointer;padding:16px;transition:.15s;position:relative;overflow:hidden;background:var(--panel2)}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#18202c}
+  .drop img{max-width:100%;max-height:260px;border-radius:8px;display:block}
+  .drop .hint{color:var(--muted)} .drop .hint b{color:var(--text)}
+  .drop input{display:none}
+  label.f{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+  .in{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;outline:none}
+  .in:focus{border-color:var(--accent)}
+  .row{display:flex;gap:10px;align-items:center}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:11px 16px;font-weight:600;cursor:pointer;width:100%}
+  .btn:hover{filter:brightness(1.1)} .btn:disabled{opacity:.5;cursor:wait}
+  .btn.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text);width:auto;padding:6px 12px;font-weight:500;font-size:12px}
+  .stack>*+*{margin-top:14px}
+  .small{font-size:12px;color:var(--muted)}
+
+  /* kpis */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:18px 0}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;border-top:3px solid var(--c)}
+  .kpi b{display:block;font-size:24px;line-height:1.1} .kpi span{font-size:12px;color:var(--muted)}
+
+  /* results */
+  .res{grid-template-columns:1.4fr 1fr;align-items:start}
+  .viewer{position:relative;background:#0a0d12;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .viewer img{display:block;width:100%;height:auto}
+  .viewer svg{position:absolute;inset:0;width:100%;height:100%}
+  .tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{background:var(--panel2);border:0;padding:6px 12px;color:var(--muted);cursor:pointer;font-size:12px}
+  .seg button.on{background:var(--accent);color:#fff}
+  .tools label{font-size:12px;color:var(--muted);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+  .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+  svg .room{fill:rgba(245,185,66,.18);stroke:var(--room);stroke-width:2;transition:.1s;cursor:pointer}
+  svg .room:hover,svg .room.hl{fill:rgba(245,185,66,.5)}
+  svg .box{fill:none;stroke-width:2}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 12px}
+  .tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;color:var(--muted);cursor:pointer}
+  .tabs button.on{color:var(--text);border-color:var(--accent)}
+  .pane{display:none} .pane.on{display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+  tbody tr{cursor:pointer} tbody tr:hover,tbody tr.hl{background:var(--panel2)}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);margin:0 4px 4px 0}
+  .scroll{max-height:520px;overflow:auto}
+  pre{margin:0;background:#0a0d12;border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,Consolas,monospace;color:#9be9a8;overflow:auto;max-height:480px}
+  .edge{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .empty{color:var(--muted);text-align:center;padding:40px 10px}
+
+  /* history / metrics */
+  .hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  .hcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer}
+  .hcard:hover{border-color:var(--accent)}
+  .hcard b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bars{display:grid;gap:7px}
+  .bar-row{display:grid;grid-template-columns:100px 1fr 48px;gap:10px;align-items:center;font-size:13px}
+  .track{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden}
+  .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .stat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .stat div{background:var(--panel2);border-radius:8px;padding:10px}
+  .stat b{display:block;font-size:20px} .stat span{font-size:12px;color:var(--muted)}
+
+  #toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--bad);color:var(--text);padding:12px 16px;border-radius:10px;
+    max-width:380px;display:none;box-shadow:0 8px 30px #0008;z-index:9}
+  #toast.info{border-color:var(--good)}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .hidden{display:none!important}
+  @media(max-width:900px){.upload,.res{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}.stat{grid-template-columns:repeat(2,1fr)}nav{margin-left:0}.bar{flex-wrap:wrap;height:auto;padding:10px 0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="logo"><i>FP</i> Floorplan Analyzer</div>
+    <nav id="nav">
+      <button data-v="analyze" class="on">Analyze</button>
+      <button data-v="history">History</button>
+      <button data-v="metrics">Model metrics</button>
+    </nav>
+    <div class="sp"></div>
+    <span class="chip" id="health"><span class="dot"></span><span>checking…</span></span>
+    <a class="link" href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ANALYZE -->
+  <section class="view on" id="v-analyze">
+    <form id="form" class="grid upload card">
+      <div>
+        <h2>1 · Floorplan image</h2>
+        <label class="drop" id="drop">
+          <input id="file" type="file" accept="image/*" />
+          <div class="hint" id="hint"><b>Drop a floorplan here</b><br>or click to browse · PNG / JPG · max 15 MB</div>
+          <img id="preview" class="hidden" alt="Selected floorplan preview" />
+        </label>
+      </div>
+      <div class="stack">
+        <h2>2 · Options</h2>
+        <div>
+          <label class="f" for="ppm">Scale — pixels per meter (optional, gives m² / ft²)</label>
+          <input class="in" id="ppm" type="number" min="0" step="0.1" placeholder="e.g. 50" />
+        </div>
+        <div>
+          <label class="f" for="conf">Detection confidence: <b id="confV">0.25</b></label>
+          <input id="conf" type="range" min="0.05" max="0.9" step="0.05" value="0.25" />
+          <div class="small">Lower finds more objects (more false positives); higher is stricter.</div>
+        </div>
+        <button class="btn" id="go" type="submit" disabled>Analyze floorplan</button>
+        <div class="small" id="sampleRow"></div>
+      </div>
+    </form>
+
+    <div id="results" class="hidden">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid res">
+        <div class="card">
+          <h2>Result <span class="small" id="fname" style="text-transform:none;letter-spacing:0"></span></h2>
+          <div class="tools">
+            <div class="seg" id="viewSeg">
+              <button data-m="overlay" class="on">Interactive</button>
+              <button data-m="annotated">Annotated PNG</button>
+            </div>
+            <span id="layerBox" class="row" style="gap:12px">
+              <label><input type="checkbox" data-l="rooms" checked><span class="sw" style="background:var(--room)"></span>Rooms</label>
+              <label><input type="checkbox" data-l="doors" checked><span class="sw" style="background:var(--door)"></span>Doors</label>
+              <label><input type="checkbox" data-l="windows" checked><span class="sw" style="background:var(--window)"></span>Windows</label>
+              <label><input type="checkbox" data-l="fixtures"><span class="sw" style="background:var(--fixture)"></span>Fixtures</label>
+              <label><input type="checkbox" data-l="walls"><span class="sw" style="background:var(--wall)"></span>Walls</label>
+            </span>
+            <a class="btn ghost hidden" id="dl" download>Download PNG</a>
+          </div>
+          <div class="viewer" id="viewer">
+            <img id="baseImg" alt="Floorplan" />
+            <svg id="svg" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tabs" id="tabs">
+            <button data-p="rooms" class="on">Rooms</button>
+            <button data-p="links">Connections</button>
+            <button data-p="objs">Objects</button>
+            <button data-p="json">JSON</button>
+          </div>
+          <div class="pane on" id="p-rooms"></div>
+          <div class="pane" id="p-links"></div>
+          <div class="pane" id="p-objs"></div>
+          <div class="pane" id="p-json">
+            <div class="row" style="margin-bottom:8px">
+              <button class="btn ghost" id="copy">Copy</button>
+              <button class="btn ghost" id="save">Download .json</button>
+            </div>
+            <pre id="json"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="v-history">
+    <div class="row" style="margin-bottom:14px"><h2 style="margin:0">Recent analyses</h2><div class="sp"></div><button class="btn ghost" id="refreshHist">Refresh</button></div>
+    <div class="hist" id="histList"></div>
+  </section>
+
+  <!-- METRICS -->
+  <section class="view" id="v-metrics">
+    <div class="grid" id="metricsBox"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const el = (tag, props={}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  kids.flat().forEach(k => n.append(k instanceof Node ? k : document.createTextNode(k ?? '')));
+  return n;
+};
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs={}) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const fmt = (v, d=1) => v == null ? '—' : Number(v).toFixed(d);
+
+let toastT;
+function toast(msg, info=false){
+  const t = $('#toast'); t.textContent = msg; t.className = info ? 'info' : ''; t.style.display = 'block';
+  clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 5000);
+}
+
+/* ---------- navigation ---------- */
+function show(view){
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
+  if (view === 'history') loadHistory();
+  if (view === 'metrics') loadMetrics();
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
+
+/* ---------- health ---------- */
+async function health(){
+  const chip = $('#health');
+  try {
+    const h = await (await fetch('/health')).json();
+    const ready = h.seg_weights_ready || h.detect_weights_ready;
+    chip.firstChild.className = 'dot ' + (ready ? 'ok' : 'bad');
+    chip.lastChild.textContent = ready ? 'Models ready' : 'No trained weights';
+  } catch { chip.firstChild.className = 'dot bad'; chip.lastChild.textContent = 'API offline'; }
+}
+
+/* ---------- upload ---------- */
+let file = null;
+function setFile(f){
+  if (!f) return;
+  if (!f.type.startsWith('image/')) return toast('Please choose an image file.');
+  if (f.size > 15 * 1024 * 1024) return toast('File is larger than 15 MB.');
+  file = f;
+  const p = $('#preview'); p.src = URL.createObjectURL(f); p.classList.remove('hidden');
+  $('#hint').classList.add('hidden');
+  $('#go').disabled = false;
+}
+$('#file').addEventListener('change', e => setFile(e.target.files[0]));
+const drop = $('#drop');
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+$('#conf').addEventListener('input', e => $('#confV').textContent = Number(e.target.value).toFixed(2));
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!file) return;
+  const btn = $('#go'); btn.disabled = true; btn.replaceChildren(el('span', {className:'spin'}), 'Analyzing…');
+  const fd = new FormData();
+  fd.append('file', file);
+  if ($('#ppm').value) fd.append('pixels_per_meter', $('#ppm').value);
+  fd.append('confidence', $('#conf').value);
+  try {
+    const res = await fetch('/analyze', { method: 'POST', body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Analysis failed (HTTP ' + res.status + ')');
+    render(data, URL.createObjectURL(file));
+  } catch (err) { toast(err.message); }
+  finally { btn.disabled = false; btn.textContent = 'Analyze floorplan'; }
+});
+
+/* ---------- render results ---------- */
+let current = null, mode = 'overlay', origUrl = null;
+const layers = { rooms:true, doors:true, windows:true, fixtures:false, walls:false };
+
+function render(data, imgUrl){
+  current = data; origUrl = data._fromHistory ? null : imgUrl;
+  if (!origUrl) mode = 'annotated';  // history items have no stored original: only the annotated PNG exists
+  $('#viewSeg button[data-m="overlay"]').classList.toggle('hidden', !origUrl);
+  $('#results').classList.remove('hidden');
+  $('#fname').textContent = '· ' + data.filename;
+
+  const k = data.summary;
+  const items = [['Rooms',k.rooms_count,'--room'],['Doors',k.doors_count,'--door'],['Windows',k.windows_count,'--window'],
+                 ['Walls',k.walls_count,'--wall'],['Fixtures',k.fixtures_count,'--fixture'],['Connections',k.connections_count,'--accent2']];
+  $('#kpis').replaceChildren(...items.map(([n,v,c]) => { const d = el('div', {className:'kpi'}, el('b',{},String(v)), el('span',{},n)); d.style.setProperty('--c', `var(${c})`); return d; }));
+
+  $('#baseImg').onload = drawOverlay;
+  const dl = $('#dl'); dl.href = data.annotated_image_url; dl.download = data.analysis_id + '_annotated.png'; dl.classList.remove('hidden');
+  setMode(mode);
+
+  renderRooms(data); renderLinks(data); renderObjs(data);
+  $('#json').textContent = JSON.stringify(data, null, 2);
+  $('#results').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function setMode(m){
+  mode = m;
+  $$('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#layerBox').classList.toggle('hidden', m !== 'overlay');
+  if (!current) return;
+  if (m === 'annotated') { $('#baseImg').src = current.annotated_image_url + '?t=' + Date.now(); $('#svg').replaceChildren(); }
+  else { $('#baseImg').src = origUrl; }
+}
+$('#viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+$('#layerBox').addEventListener('change', e => { layers[e.target.dataset.l] = e.target.checked; drawOverlay(); });
+
+function drawOverlay(){
+  const svg = $('#svg'); svg.replaceChildren();
+  if (!current || mode !== 'overlay') return;
+  svg.setAttribute('viewBox', `0 0 ${current.image_width} ${current.image_height}`);
+  const sw = Math.max(1.5, current.image_width / 450);
+  const addBoxes = (list, color) => list.forEach(o => {
+    const b = o.bbox;
+    const r = svgEl('rect', { class:'box', x:b.x1, y:b.y1, width:b.x2-b.x1, height:b.y2-b.y1, stroke:color, 'stroke-width':sw });
+    const t = svgEl('title'); t.textContent = `${o.label} ${(o.confidence*100).toFixed(0)}%`; r.append(t);
+    svg.append(r);
+  });
+  if (layers.walls) addBoxes(current.walls, 'var(--wall)');
+  if (layers.rooms) current.rooms.forEach(r => {
+    const pts = (r.polygon && r.polygon.length >= 3) ? r.polygon : [[r.bbox.x1,r.bbox.y1],[r.bbox.x2,r.bbox.y1],[r.bbox.x2,r.bbox.y2],[r.bbox.x1,r.bbox.y2]];
+    const p = svgEl('polygon', { class:'room', points: pts.map(q => q.join(',')).join(' '), 'data-id': r.room_id, 'stroke-width': sw });
+    p.addEventListener('mouseenter', () => hlRow(r.room_id, true));
+    p.addEventListener('mouseleave', () => hlRow(r.room_id, false));
+    const t = svgEl('title'); t.textContent = r.name; p.append(t);
+    svg.append(p);
+    const cx = pts.reduce((a,q)=>a+q[0],0)/pts.length, cy = pts.reduce((a,q)=>a+q[1],0)/pts.length;
+    const tx = svgEl('text', { x:cx, y:cy, 'text-anchor':'middle', fill:'#fff', 'font-size': Math.max(10, current.image_width/45), 'font-weight':600, 'pointer-events':'none', style:'paint-order:stroke;stroke:#000;stroke-width:3px' });
+    tx.textContent = r.name; svg.append(tx);
+  });
+  if (layers.doors) addBoxes(current.doors, 'var(--door)');
+  if (layers.windows) addBoxes(current.windows, 'var(--window)');
+  if (layers.fixtures) addBoxes(current.fixtures, 'var(--fixture)');
+}
+
+function hlRow(id, on){ const r = $(`#p-rooms tr[data-id="${id}"]`); if (r) r.classList.toggle('hl', on); }
+function hlRoom(id, on){ const p = $(`#svg polygon[data-id="${id}"]`); if (p) p.classList.toggle('hl', on); }
+
+function renderRooms(d){
+  const box = $('#p-rooms'); box.replaceChildren();
+  if (!d.rooms.length) return box.append(el('div',{className:'empty'},'No enclosed rooms were found. Try a lower confidence or a clearer plan.'));
+  const hasScale = d.rooms.some(r => r.area_m2 != null);
+  const head = el('tr', {}, ...['Room', hasScale ? 'Area' : 'Area (px²)', 'Size', 'Fixtures'].map(h => el('th',{},h)));
+  const body = el('tbody');
+  d.rooms.forEach(r => {
+    const tr = el('tr', {},
+      el('td',{}, el('b',{},r.name), el('div',{className:'small'}, r.room_id)),
+      el('td',{}, hasScale ? `${fmt(r.area_m2,1)} m²` : Math.round(r.area_px).toLocaleString(), hasScale ? el('div',{className:'small'}, `${fmt(r.area_ft2,0)} ft²`) : ''),
+      el('td',{}, hasScale ? `${fmt(r.width_m,1)} × ${fmt(r.height_m,1)} m` : `${Math.round(r.width_px)} × ${Math.round(r.height_px)} px`),
+      el('td',{}, r.fixtures_inside.length ? r.fixtures_inside.map(f => el('span',{className:'tag'},f)) : el('span',{className:'small'},'—')));
+    tr.dataset.id = r.room_id;
+    tr.addEventListener('mouseenter', () => hlRoom(r.room_id, true));
+    tr.addEventListener('mouseleave', () => hlRoom(r.room_id, false));
+    body.append(tr);
+  });
+  const total = hasScale ? d.rooms.reduce((a,r)=>a+(r.area_m2||0),0) : null;
+  box.append(el('div',{className:'scroll'}, el('table',{}, el('thead',{},head), body)));
+  if (total != null) box.append(el('div',{className:'small',style:'margin-top:10px'}, `Total room area: ${total.toFixed(1)} m² (${(total*10.7639).toFixed(0)} ft²)`));
+  else box.append(el('div',{className:'small',style:'margin-top:10px'}, 'Enter a scale (pixels per meter) to get real-world sizes.'));
+}
+
+function renderLinks(d){
+  const box = $('#p-links'); box.replaceChildren();
+  const name = id => (d.rooms.find(r => r.room_id === id) || {}).name || id;
+  if (!d.connections.length) return box.append(el('div',{className:'empty'},'No room-to-room connections detected.'));
+  box.append(el('div',{className:'scroll'}, ...d.connections.map(c =>
+    el('div',{className:'edge'}, el('b',{},name(c.room_a)), '↔', el('b',{},name(c.room_b)), el('span',{className:'tag'}, `${c.opening_type} · ${c.via_opening_id}`)))));
+}
+
+function renderObjs(d){
+  const box = $('#p-objs'); box.replaceChildren();
+  const all = [...d.doors, ...d.windows, ...d.fixtures, ...d.walls];
+  if (!all.length) return box.append(el('div',{className:'empty'},'No objects detected.'));
+  const head = el('tr',{}, ...['Object','Conf.','Size'].map(h => el('th',{},h)));
+  const body = el('tbody', {}, ...all.map(o => el('tr',{}, el('td',{},o.label), el('td',{},(o.confidence*100).toFixed(0)+'%'),
+    el('td',{}, o.width_m != null ? `${o.width_m} × ${o.height_m} m` : `${Math.round(o.width_px)} × ${Math.round(o.height_px)} px`))));
+  box.append(el('div',{className:'scroll'}, el('table',{}, el('thead',{},head), body)));
+}
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.p));
+});
+$('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#json').textContent); toast('JSON copied', true); } catch { toast('Copy failed'); } });
+$('#save').addEventListener('click', () => {
+  if (!current) return;
+  const a = el('a', { href: URL.createObjectURL(new Blob([$('#json').textContent], {type:'application/json'})), download: current.analysis_id + '.json' });
+  a.click();
+});
+
+/* ---------- history ---------- */
+async function loadHistory(){
+  const box = $('#histList'); box.replaceChildren(el('div',{className:'small'},'Loading…'));
+  try {
+    const { analyses } = await (await fetch('/analyses?limit=60')).json();
+    if (!analyses.length) return box.replaceChildren(el('div',{className:'empty'},'No analyses yet. Run one from the Analyze tab.'));
+    box.replaceChildren(...analyses.map(a => {
+      const c = el('div',{className:'hcard'},
+        el('b',{},a.filename),
+        el('div',{className:'small'}, new Date(a.created_at).toLocaleString()),
+        el('div',{style:'margin-top:8px'}, el('span',{className:'tag'},`${a.rooms_count} rooms`), el('span',{className:'tag'},`${a.doors_count} doors`), el('span',{className:'tag'},`${a.windows_count} windows`)));
+      c.addEventListener('click', async () => {
+        try {
+          const r = await fetch('/analyses/' + a.analysis_id); if (!r.ok) throw new Error('Could not load analysis');
+          const d = await r.json(); d._fromHistory = true;
+          show('analyze'); render(d, d.annotated_image_url);
+        } catch (e) { toast(e.message); }
+      });
+      return c;
+    }));
+  } catch { box.replaceChildren(el('div',{className:'empty'},'Could not load history.')); }
+}
+$('#refreshHist').addEventListener('click', loadHistory);
+
+/* ---------- metrics ---------- */
+async function loadMetrics(){
+  const box = $('#metricsBox'); box.replaceChildren(el('div',{className:'small'},'Loading…'));
+  try {
+    const m = await (await fetch('/metrics')).json();
+    const keys = ['detect','segment'].filter(k => m[k]);
+    if (!keys.length) return box.replaceChildren(el('div',{className:'empty card'},'No training metrics recorded yet. Run scripts/train_yolo.py.'));
+    box.replaceChildren(...keys.map(k => {
+      const t = m[k];
+      const stats = [['mAP@50',t.box_map50],['mAP@50-95',t.box_map50_95],['Precision',t.box_precision],['Recall',t.box_recall]];
+      if (t.mask_map50 != null) stats.push(['Mask mAP@50',t.mask_map50]);
+      const bars = Object.entries(t.per_class_ap50 || {}).sort((a,b)=>b[1]-a[1]).map(([n,v]) =>
+        el('div',{className:'bar-row'}, el('span',{},n), el('div',{className:'track'}, Object.assign(el('div',{className:'fill'}), {style:`width:${Math.round(v*100)}%`})), el('span',{className:'small'}, v.toFixed(2))));
+      return el('div',{className:'card'},
+        el('h2',{}, k === 'detect' ? 'Object detection model' : 'Instance segmentation model'),
+        el('div',{className:'stat'}, ...stats.map(([n,v]) => el('div',{}, el('b',{}, v == null ? '—' : v.toFixed(3)), el('span',{},n)))),
+        el('div',{className:'small',style:'margin-bottom:8px'}, `Epochs: ${t.epochs_completed ?? t.epochs ?? '—'} · image size ${t.imgsz}`),
+        el('h2',{style:'margin-top:16px'},'Per-class AP@50'), el('div',{className:'bars'}, ...bars));
+    }));
+  } catch { box.replaceChildren(el('div',{className:'empty card'},'Could not load metrics.')); }
+}
+
+/* ---------- sample plans ---------- */
+['sample_1bhk_apartment','sample_2bhk_layout','sample_office_suite'].forEach(n => {
+  const b = el('button',{className:'btn ghost',type:'button',style:'margin:6px 6px 0 0'}, n.replace('sample_','').replace(/_/g,' '));
+  b.addEventListener('click', async () => {
+    try {
+      const r = await fetch(`/samples/${n}.png`); if (!r.ok) throw 0;
+      setFile(new File([await r.blob()], n + '.png', { type:'image/png' }));
+    } catch { toast('Sample not available.'); }
+  });
+  $('#sampleRow').append(b);
+});
+$('#sampleRow').prepend('Or try a sample: ');
+
+health(); setInterval(health, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.db
+outputs/
+logs/
+runs/
+source/
+.venv/
+# training data (may be private) and large/regenerable files
+dataset/
+label_studio_project/tasks_with_annotations.json
+yolov8*.pt
