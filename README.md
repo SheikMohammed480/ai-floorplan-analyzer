@@ -49,13 +49,15 @@ For full training, Label Studio setup, and architecture flowcharts, see [`DEVELO
 
 ---
 
-## ☁️ Live demo / deployment
+## ☁️ Deployment
 
-This repo is Hugging Face Spaces–ready (Docker SDK, port 7860, CPU inference). Note the free Space has
-ephemeral storage: analysis history and annotated images reset when the Space restarts.
+The repo can be deployed three ways:
 
-Run the same container locally:
-```powershell
-docker build -t floorplan-analyzer .
-docker run -p 7860:7860 floorplan-analyzer   # http://localhost:7860
-```
+| Host | How |
+| :--- | :--- |
+| **Render** (any Docker host) | `Dockerfile` + `render.yaml` — Render → New → Blueprint → select this repo. Serves the FastAPI app + web UI, `/health` as health check |
+| **Hugging Face Space (Gradio SDK)** | `gradio_app.py` is the Space entry point (see the header of this README) |
+| **Local Docker** | `docker build -t floorplan-analyzer .` then `docker run -p 7860:7860 floorplan-analyzer` |
+
+Free tiers have little RAM (PyTorch + YOLO inference needs roughly 500 MB–1 GB) and ephemeral storage:
+analysis history and annotated images reset when the service restarts.
