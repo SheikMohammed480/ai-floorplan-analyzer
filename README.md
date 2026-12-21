@@ -16,6 +16,8 @@ An end-to-end **Computer Vision & Deep Learning** application that transforms ra
 
 ---
 
+**Live demo:** https://ai-floorplan-analyzer.onrender.com/ (free tier: the first request after idle takes about a minute to wake up)
+
 ## 🌟 Core Capabilities
 
 1. **Label Studio Integration (`scripts/label_studio_setup.py`)**:

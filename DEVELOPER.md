@@ -502,3 +502,29 @@ geometry and the API.
 | **Label Studio** | Open-source data-labelling tool |
 | **Pydantic** | Python data-validation library; defines the JSON schema |
 | **pixels_per_meter** | Scale factor that converts image pixels to real distance |
+
+## 15. Deployment (live on Render)
+
+**Live URL:** https://ai-floorplan-analyzer.onrender.com/
+
+| Item | Detail |
+|---|---|
+| Host | Render, free web service, built from the `Dockerfile` via `render.yaml` (a Blueprint). |
+| Build | `python:3.10-slim`, `libgl1` and `libglib2.0-0` for OpenCV, then one `pip install -r requirements.txt`. CPU-only PyTorch comes from the PyTorch CPU index set in `requirements.txt`. |
+| Start | `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}`. Render injects `$PORT`. |
+| Health check | `GET /health` returns `detect_weights_ready` and `seg_weights_ready`. |
+| Weights | `models/*.pt` are committed to git (about 13 MB), so the image contains them. |
+| Auto deploy | Pushing to `main` redeploys. |
+
+**Limits of the free tier (say this in an interview):**
+- It sleeps after about 15 minutes idle; the first request then takes about a minute.
+- 512 MB of RAM: a very large image can run out of memory. A paid plan fixes it.
+- The disk is temporary, so analysis history and annotated images reset on restart.
+- The dataset is not in the repo, so `/validate` does not work there.
+
+**Other entry points**
+- `gradio_app.py`: a Gradio UI that runs the same pipeline (`FloorplanDetector`, `analyze_geometry`, `render_annotated_floorplan`). It is for a Hugging Face Gradio Space. The Docker SDK needed a paid plan on the account used, so the Docker host is Render instead. Install `gradio` separately to run it locally.
+- `train_yolo.py --resume`: continues an interrupted run from `runs/<task>/floorplan/weights/last.pt`. It was added after a training run stopped at epoch 24.
+
+**Problem met while deploying:** the first Docker build failed in the pip step. The fix was a single pip pass and removing Gradio from the base requirements, which cut the number of packages installed.
+
