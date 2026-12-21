@@ -13,8 +13,8 @@ ENV PATH="/home/user/.local/bin:$PATH" \
 WORKDIR /home/user/app
 
 COPY --chown=user requirements.txt .
-# CPU-only PyTorch keeps the image small (no CUDA libraries)
-RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+# One resolver pass: torch comes from the CPU index (see requirements.txt), the rest from PyPI
+RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
 COPY --chown=user . .
