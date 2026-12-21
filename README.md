@@ -3,8 +3,10 @@ title: AI Floorplan Analyzer
 emoji: 🏗️
 colorFrom: blue
 colorTo: green
-sdk: docker
-app_port: 7860
+sdk: gradio
+sdk_version: 5.50.0
+app_file: gradio_app.py
+python_version: "3.10"
 pinned: false
 ---
 
